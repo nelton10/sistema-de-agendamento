@@ -4,6 +4,8 @@ import type { ClinicIconName } from "../lib/clinic-icons";
 import { ChevronLeft, ChevronRight, FileDown, FileText, Loader2 } from "lucide-react";
 import { api, ApiError, formatCurrency, type AdminContextResponse, type MonthReport } from "../lib/api";
 import { compare, openMonthReport } from "../lib/relatorio-executivo";
+import { exportHtmlAsPdf } from "../lib/pdfExport";
+import { navigate } from "../lib/router";
 import "../styles/relatorios.css";
 
 const thisMonth = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 7);
@@ -20,44 +22,29 @@ function csvCell(v: string | number) {
   return /[;"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
-/** Planilha (CSV com ; para abrir direto no Excel em português). */
-function downloadCsv(r: MonthReport) {
-  const reais = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+/** Exporta o relatório do mês em PDF com papel timbrado e assinatura. */
+function downloadPdfReport(r: MonthReport) {
+  const reais = (c: number) => `R$ ${(c / 100).toFixed(2).replace(".", ",")}`;
   const s = r.summary;
-  const lines: (string | number)[][] = [
-    [`Relatório de ${r.label}`],
-    [],
-    ["Resumo", "Valor"],
-    ["Horários marcados", s.scheduled],
-    ["Atendimentos feitos", s.completed],
-    ["Faltas", s.noShow],
-    ["Taxa de falta (%)", String(s.noShowRate).replace(".", ",")],
-    ["Cancelados", s.cancelled],
-    ["Pacientes novos", s.newPatients],
-    ["Produção (R$)", reais(s.producedCents)],
-    ["Recebido (R$)", reais(s.receivedCents)],
-    ["A receber no mês (R$)", reais(s.receivablePendingCents)],
-    ["Em atraso (R$)", reais(s.overdueCents)],
-    ["Despesas pagas (R$)", reais(s.expensesCents)],
-    ["Repasse da equipe (R$)", reais(s.payoutCents)],
-    ["Resultado (R$)", reais(s.resultCents)],
-    [],
-    ["Profissional", "Marcados", "Feitos", "Faltas", "Taxa de falta (%)", "Produção (R$)", "Recebido (R$)", "Comissão (%)", "Repasse (R$)"],
-    ...r.byProfessional.map((p) => [p.name, p.scheduled, p.completed, p.noShow, String(p.noShowRate).replace(".", ","), reais(p.producedCents), reais(p.receivedCents), p.commissionPct, reais(p.payoutCents)]),
-    [],
-    ["Serviço", "Atendimentos", "Produção (R$)"],
-    ...r.byService.map((x) => [x.name, x.completed, reais(x.producedCents)]),
-    [],
-    ["Pagador", "Atendimentos", "Produção (R$)"],
-    ...r.byPayer.map((x) => [x.name, x.completed, reais(x.producedCents)]),
-  ];
-  const csv = "﻿" + lines.map((l) => l.map(csvCell).join(";")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `relatorio-${r.month}.csv`;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const profRows = r.byProfessional
+    .map(
+      (p) =>
+        `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">${p.name}</td><td style="padding:6px;">${p.completed}</td><td style="padding:6px;">${p.noShow}</td><td style="padding:6px;text-align:right;">${reais(p.producedCents)}</td><td style="padding:6px;text-align:right;">${reais(p.payoutCents)}</td></tr>`
+    )
+    .join("");
+  exportHtmlAsPdf(
+    `relatorio-${r.month}.pdf`,
+    `
+      <h2 style="color:#1f56ff;font-size:15px;">RELATÓRIO MENSAL — ${r.label.toUpperCase()}</h2>
+      <p><strong>Horários marcados:</strong> ${s.scheduled} &nbsp;|&nbsp; <strong>Feitos:</strong> ${s.completed} &nbsp;|&nbsp; <strong>Faltas:</strong> ${s.noShow}</p>
+      <p><strong>Produção:</strong> ${reais(s.producedCents)} &nbsp;|&nbsp; <strong>Recebido:</strong> ${reais(s.receivedCents)} &nbsp;|&nbsp; <strong>Resultado:</strong> ${reais(s.resultCents)}</p>
+      <h3 style="font-size:13px;color:#032952;margin-top:14px;">Por Profissional</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:6px;">
+        <thead><tr style="background:#032952;color:#fff;"><th style="padding:6px;text-align:left;">Profissional</th><th style="padding:6px;text-align:left;">Feitos</th><th style="padding:6px;text-align:left;">Faltas</th><th style="padding:6px;text-align:right;">Produção</th><th style="padding:6px;text-align:right;">Repasse</th></tr></thead>
+        <tbody>${profRows}</tbody>
+      </table>
+    `
+  );
 }
 
 const KPI_ICON: Record<string, [ClinicIconName, ClinicTone]> = {
@@ -141,8 +128,8 @@ export const AdminRelatorios: React.FC<{ context: AdminContextResponse }> = ({ c
           <p className="page-sub">O mês da clínica: atendimentos, faltas, dinheiro, equipe e quem pagou, comparado com o mês anterior.</p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-secondary" disabled={!data} onClick={() => data && downloadCsv(data)}>
-            <FileDown size={15} /> Planilha
+          <button type="button" className="btn btn-secondary" disabled={!data} onClick={() => data && downloadPdfReport(data)}>
+            <FileDown size={15} /> Baixar PDF (Timbrado)
           </button>
           <button
             type="button"
@@ -373,6 +360,22 @@ export const AdminRelatorios: React.FC<{ context: AdminContextResponse }> = ({ c
           </div>
         </>
       )}
+
+      <section className="panel" style={{ padding: 20, marginTop: 20, display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+        <div>
+          <h2 className="rel-h2" style={{ margin: 0 }}>Extrato Mensal por Paciente & Evoluções em PDF (Papel Timbrado)</h2>
+          <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
+            Gere o extrato mensal individual (sessões realizadas e total cobrado) e o compilado mensal de evoluções para o conselho regional.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => navigate("/admin/particulares")}
+        >
+          <FileText size={14} /> Abrir Particulares & PDFs
+        </button>
+      </section>
     </div>
   );
 };

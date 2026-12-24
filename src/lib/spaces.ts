@@ -19,7 +19,7 @@ export const SPACES: Record<Access, SpaceDef> = {
     label: "Recepção",
     hint: "Fila, agenda, conversas, contratos e Pix",
     color: "menta",
-    sections: ["atendimentos", "agenda", "conversas", "pacientes", "contratos", "crm", "perfil"],
+    sections: ["atendimentos", "agenda", "conversas", "pacientes", "particulares", "contratos", "crm", "perfil"],
     home: "atendimentos",
   },
   enfermagem: {
@@ -35,7 +35,7 @@ export const SPACES: Record<Access, SpaceDef> = {
     label: "Consultório",
     hint: "Minha fila, prontuário e exames",
     color: "azul",
-    sections: ["atendimentos", "agenda", "pacientes", "consulta", "perfil"],
+    sections: ["atendimentos", "agenda", "pacientes", "particulares", "consulta", "perfil"],
     home: "atendimentos",
   },
   gestao: {
@@ -49,6 +49,7 @@ export const SPACES: Record<Access, SpaceDef> = {
       "agenda",
       "crm",
       "pacientes",
+      "particulares",
       "conversas",
       "radar",
       "sus",

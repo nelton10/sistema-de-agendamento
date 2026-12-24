@@ -20,6 +20,7 @@ export type AdminSection =
   | "contratos"
   | "consulta"
   | "perfil"
+  | "particulares"
   | "bpa";
 
 export type AppRoute =
@@ -78,6 +79,7 @@ const ADMIN_SECTIONS: Record<string, AdminSection> = {
   cid: "consulta",
   perfil: "perfil",
   "meu-perfil": "perfil",
+  particulares: "particulares",
 };
 
 export function parseRoute(pathname: string): AppRoute {

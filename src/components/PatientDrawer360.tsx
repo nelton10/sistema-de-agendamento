@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { exportHtmlAsPdf } from "../lib/pdfExport";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -597,20 +598,44 @@ export const PatientDrawer360: React.FC<{
     Boolean(patient?.allergies) &&
     !/^(nenhuma|nao|não|sem alergia|nada|n\/a)/i.test((patient?.allergies || "").trim());
 
-  // LGPD: o paciente pode pedir os dados dele e pedir para sair do cadastro.
+  // LGPD: o paciente pode pedir os dados dele em PDF com papel timbrado e assinatura.
   const baixarDados = async () => {
     if (!patient) return;
     try {
-      const dados = await api.admin.exportPatient(patient.id);
-      const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `dados-${patient.name.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}.json`;
-      a.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setFeedback({ kind: "ok", msg: "Arquivo baixado. Entregue ao paciente por um canal seguro." });
+      const dados = (await api.admin.exportPatient(patient.id)) as Record<string, unknown>;
+      const pInfo = (dados.patient as Record<string, unknown>) || (patient as unknown as Record<string, unknown>);
+      const apts = Array.isArray(dados.appointments) ? (dados.appointments as Array<Record<string, unknown>>) : [];
+      const html = `
+        <h2 style="color:#1f56ff;font-size:15px;">FICHA COMPLETA E DADOS DO PACIENTE (LGPD)</h2>
+        <p><strong>Nome:</strong> ${String(pInfo.name || patient.name)} &nbsp;|&nbsp; <strong>CPF:</strong> ${String(pInfo.cpf || patient.cpf || "—")}</p>
+        <p><strong>Telefone:</strong> ${String(pInfo.phone || patient.phone || "—")} &nbsp;|&nbsp; <strong>E-mail:</strong> ${String(pInfo.email || patient.email || "—")}</p>
+        <p><strong>Nascimento:</strong> ${String(pInfo.birthDate || pInfo.birth_date || "—")} &nbsp;|&nbsp; <strong>Alergias:</strong> ${String(pInfo.allergies || "Nenhuma relatada")}</p>
+        <hr style="border:none;border-top:1px solid #cbd5e1;margin:12px 0;" />
+        <h3 style="font-size:13px;color:#032952;">Histórico de Atendimentos (${apts.length})</h3>
+        ${
+          apts.length
+            ? `<table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;">
+                <thead><tr style="background:#032952;color:#fff;"><th style="padding:6px;text-align:left;">Data</th><th style="padding:6px;text-align:left;">Serviço / Status</th><th style="padding:6px;text-align:left;">Observações / Evolução</th></tr></thead>
+                <tbody>
+                  ${apts
+                    .slice(0, 40)
+                    .map(
+                      (a) =>
+                        `<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:6px;">${String(a.startsAt || a.starts_at || "").slice(0, 10)}</td><td style="padding:6px;">${String(a.status || "—")}</td><td style="padding:6px;">${String(a.notes || a.evolution || "—")}</td></tr>`
+                    )
+                    .join("")}
+                </tbody>
+              </table>`
+            : `<p style="font-size:11px;color:#64748b;">Nenhum atendimento registrado.</p>`
+        }
+      `;
+      exportHtmlAsPdf(
+        `dados-${patient.name.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}.pdf`,
+        html
+      );
+      setFeedback({ kind: "ok", msg: "PDF gerado com papel timbrado e assinatura." });
     } catch (err) {
-      setFeedback({ kind: "err", msg: err instanceof Error ? err.message : "Não deu para gerar o arquivo." });
+      setFeedback({ kind: "err", msg: err instanceof Error ? err.message : "Não deu para gerar o PDF." });
     }
   };
 
@@ -912,9 +937,9 @@ export const PatientDrawer360: React.FC<{
 
                   {isGestao && (
                     <>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={baixarDados} title="Cópia de tudo o que a clínica guarda deste paciente (LGPD)">
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={baixarDados} title="Baixar ficha completa do paciente em PDF com papel timbrado">
                         <Download size={14} />
-                        Baixar dados
+                        Baixar PDF
                       </button>
                       <button type="button" className="btn btn-secondary btn-sm" onClick={removerPaciente} title="O paciente pediu para sair do cadastro">
                         <Trash2 size={14} />

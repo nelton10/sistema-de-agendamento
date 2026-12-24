@@ -11,6 +11,7 @@ import {
 } from "../lib/api";
 import { navigate } from "../lib/router";
 import { ClinicStat, type ClinicTone } from "../components/ClinicStat";
+import { exportHtmlAsPdf } from "../lib/pdfExport";
 import type { ClinicIconName } from "../lib/clinic-icons";
 import { PatientDrawer360 } from "../components/PatientDrawer360";
 import { formatPhoneBr } from "./AdminConversas";
@@ -163,29 +164,37 @@ export const AdminPacientes: React.FC<{ context: AdminContextResponse; onRefresh
   }, [withSegments, segment, source, search, sort]);
   const pag = usePaginacao(visible, `${segment}|${source}|${search}|${sort}`);
 
-  function exportCsv() {
-    const header = ["Nome", "Telefone", "E-mail", "Estágio", "Origem", "Consultas", "Última visita", "Próxima consulta", "Total pago (R$)", "Tags"];
-    const rows = visible.map((p) => [
-      p.name,
-      p.phone,
-      p.email,
-      stageLabels[p.stage] || p.stage,
-      sourceLabel(p.source),
-      p.appointmentsCount,
-      p.lastVisitAt ? formatDateBr(p.lastVisitAt) : "",
-      p.nextAppointmentAt ? formatDateBr(p.nextAppointmentAt) : "",
-      (p.totalPaidCents / 100).toFixed(2).replace(".", ","),
-      (p.tags || []).join(", "),
-    ]);
-    const csv = "﻿" + [header, ...rows].map((r) => r.map(csvCell).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `pacientes-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function exportPdf() {
+    const rowsHtml = visible
+      .map(
+        (p) => `
+          <tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:6px;">${p.name}</td>
+            <td style="padding:6px;">${p.phone || "—"}</td>
+            <td style="padding:6px;">${stageLabels[p.stage] || p.stage}</td>
+            <td style="padding:6px;">${p.appointmentsCount}</td>
+            <td style="padding:6px;text-align:right;">R$ ${(p.totalPaidCents / 100).toFixed(2).replace(".", ",")}</td>
+          </tr>`
+      )
+      .join("");
+    exportHtmlAsPdf(
+      `pacientes-${new Date().toISOString().slice(0, 10)}.pdf`,
+      `
+        <h2 style="color:#1f56ff;font-size:15px;">LISTAGEM DE PACIENTES (${visible.length})</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;">
+          <thead>
+            <tr style="background:#032952;color:#fff;">
+              <th style="padding:6px;text-align:left;">Nome</th>
+              <th style="padding:6px;text-align:left;">Telefone</th>
+              <th style="padding:6px;text-align:left;">Estágio</th>
+              <th style="padding:6px;text-align:left;">Consultas</th>
+              <th style="padding:6px;text-align:right;">Total Pago</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `
+    );
   }
 
   async function conversar(p: PatientListItem) {
@@ -217,8 +226,8 @@ export const AdminPacientes: React.FC<{ context: AdminContextResponse; onRefresh
           <p className="page-sub">Toda a base da clínica: quem é lead, quem volta, quem sumiu e quem já está no WhatsApp.</p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-secondary" onClick={exportCsv} disabled={!visible.length}>
-            <Download size={16} /> Exportar planilha
+          <button type="button" className="btn btn-secondary" onClick={exportPdf} disabled={!visible.length}>
+            <Download size={16} /> Exportar PDF
           </button>
         </div>
       </div>

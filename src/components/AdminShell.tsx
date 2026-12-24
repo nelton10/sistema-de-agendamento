@@ -30,6 +30,7 @@ import {
   BarChart3,
   FileCheck2,
   FileSignature,
+  FileText,
   Sparkles,
 } from "lucide-react";
 import { api, type AuthUser, type ClinicBrief } from "../lib/api";
@@ -102,6 +103,13 @@ const ALL_NAV_ITEMS: NavDef[] = [
     shortDesc: "Base de pacientes, segmentos e exportação",
     group: "pacientes",
     icon: Contact,
+  },
+  {
+    id: "particulares",
+    label: "Particulares & PDFs",
+    shortDesc: "Anamnese, upload Word/PDF, evolução e extrato mensal",
+    group: "pacientes",
+    icon: FileText,
   },
   {
     id: "crm",
@@ -473,12 +481,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
                 navigate(adminPathFor("dashboard"));
                 setMobileOpen(false);
               }}
-              title="Pulso — Raio-X do Dia"
+              title="Sistema de Agendamento — Raio-X do Dia"
             >
               <span className="fx-brand-mark" aria-hidden="true">
                 <PulsoLogo size={18} />
               </span>
-              {!mini && <span className="fx-brand-name">Pulso</span>}
+              {!mini && <span className="fx-brand-name">Sistema de Agendamento</span>}
             </button>
             <button
               type="button"

@@ -64,6 +64,9 @@ const MeuPerfil = lazy(() => import("./pages/MeuPerfil").then((m) => ({ default:
 const AdminPacientes = lazy(() =>
   import("./pages/AdminPacientes").then((m) => ({ default: m.AdminPacientes })),
 );
+const AdminParticulares = lazy(() =>
+  import("./pages/AdminParticulares").then((m) => ({ default: m.AdminParticulares })),
+);
 const AdminConversas = lazy(() =>
   import("./pages/AdminConversas").then((m) => ({ default: m.AdminConversas })),
 );
@@ -549,6 +552,7 @@ export const App: React.FC = () => {
           {route.section === "pacientes" && (
             <AdminPacientes key={route.id || "lista"} context={adminCtx} onRefreshContext={refreshActive} initialOpenId={route.id || null} />
           )}
+          {route.section === "particulares" && <AdminParticulares />}
           {route.section === "consulta" && <ConsultaSus code={route.id} />}
           {route.section === "perfil" && <MeuPerfil theme={theme} onToggleTheme={toggleTheme} onSaved={refreshActive} />}
           {route.section === "conversas" && <AdminConversas context={adminCtx} />}
