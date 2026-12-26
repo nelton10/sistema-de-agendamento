@@ -27,6 +27,10 @@ const ALLOWED_FILE = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
 };
+/** Anexo do paciente também pode ser Word (relatório da escola, laudo de outro profissional). */
+const WORD_DOC = "application/msword";
+const WORD_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const ANEXO_FILE = { ...ALLOWED_FILE, [WORD_DOC]: ".doc", [WORD_DOCX]: ".docx" };
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
 /** O conteudo bate com o tipo declarado? (um "PDF" que e HTML nao entra). */
@@ -34,14 +38,19 @@ function fileLooksRight(mime, buf) {
   return (
     (mime === "application/pdf" && buf.subarray(0, 4).toString() === "%PDF") ||
     (mime === "image/png" && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) ||
-    (mime === "image/jpeg" && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)
+    (mime === "image/jpeg" && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+    (mime === WORD_DOC && buf.subarray(0, 8).toString("hex") === "d0cf11e0a1b11ae1") ||
+    // .docx é um zip com o documento dentro; um zip qualquer não passa.
+    (mime === WORD_DOCX && buf.subarray(0, 4).toString("hex") === "504b0304" && buf.includes("word/document.xml"))
   );
 }
 
 /** Arquivo de paciente servido sem poder rodar nada: caixa de areia e sem adivinhar tipo. */
 function sendPatientFile(res, fp, mime, name) {
   res.setHeader("Content-Type", mime || "application/octet-stream");
-  res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(name || "arquivo")}"`);
+  // Word o navegador não abre: baixa. O resto (PDF e foto) mostra na aba.
+  const modo = mime === WORD_DOC || mime === WORD_DOCX ? "attachment" : "inline";
+  res.setHeader("Content-Disposition", `${modo}; filename="${encodeURIComponent(name || "arquivo")}"`);
   res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Cache-Control", "private, no-store");
@@ -63,6 +72,10 @@ const CLINICAL_KEYS = new Set([
   "structuredMedications",
   "escuta",
   "resultNote",
+  "anamnese",
+  "materialsPlan",
+  "materials",
+  "evolucoes",
 ]);
 export const CLINICAL_PATIENT_BODY_FIELDS = [
   "allergies",
@@ -836,8 +849,8 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
       ? db.prepare("SELECT id FROM appointments WHERE id = ? AND clinic_id = ? AND patient_id = ?").get(String(body.appointmentId), req.clinic.id, patient.id)
       : null;
     const f = body.file || {};
-    const ext = ALLOWED_FILE[f.mime];
-    if (!ext) return res.status(400).json({ error: "Envie PDF, JPG ou PNG.", code: "INVALID_FILE" });
+    const ext = ANEXO_FILE[f.mime];
+    if (!ext) return res.status(400).json({ error: "Envie PDF, Word, JPG ou PNG.", code: "INVALID_FILE" });
     const buf = Buffer.from(String(f.dataBase64 || ""), "base64");
     if (!buf.length || buf.length > MAX_FILE_BYTES) return res.status(400).json({ error: "Arquivo vazio ou maior que 8 MB.", code: "INVALID_FILE" });
     if (!fileLooksRight(f.mime, buf)) return res.status(400).json({ error: "O arquivo não é o que diz ser.", code: "INVALID_FILE" });
@@ -949,7 +962,7 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
   // ------------------------------------------------------------------ Acessos da equipe
 
   const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
-  const CONSELHOS = ["CRM", "CRO", "CREFITO"];
+  const CONSELHOS = ["CRM", "CRO", "CREFITO", "CRP", "CRFA"];
 
   /**
    * Dados do profissional para agenda, prontuário e BPA: CBO (só os liberados),
@@ -970,7 +983,7 @@ export function createFilaRouter(db, { requireAuth, activeClinic, examesDir, ai 
     }
     if (has("council")) {
       const c = String(body.council).trim().toUpperCase();
-      if (c && !CONSELHOS.includes(c)) return { error: "Conselho inválido (CRM, CRO ou CREFITO).", code: "INVALID_COUNCIL" };
+      if (c && !CONSELHOS.includes(c)) return { error: "Conselho inválido (CRM, CRO, CREFITO, CRP ou CRFa).", code: "INVALID_COUNCIL" };
       set.council = c;
     }
     if (has("councilUf")) {

@@ -106,8 +106,8 @@ const ALL_NAV_ITEMS: NavDef[] = [
   },
   {
     id: "particulares",
-    label: "Particulares & PDFs",
-    shortDesc: "Anamnese, upload Word/PDF, evolução e extrato mensal",
+    label: "Particulares",
+    shortDesc: "Sessões semanais, anamnese, evolução e extrato em PDF",
     group: "pacientes",
     icon: FileText,
   },

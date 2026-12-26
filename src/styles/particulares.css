@@ -1,0 +1,91 @@
+/* Atendimentos particulares: lista à esquerda, o que está aberto à direita. */
+
+.part-page { display: grid; gap: var(--sp-4); min-width: 0; }
+.part-abas { max-width: 100%; overflow-x: auto; }
+.part-abas button { flex: none; }
+
+.part-duas { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+.part-duas.is-igual { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.part-coluna { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; }
+.part-cresce { flex: 1; min-width: 0; }
+.part-inicio { align-self: flex-start; }
+.part-fim { justify-content: flex-end; }
+.part-linha { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
+
+.part-pergunta { flex-wrap: wrap; }
+.part-pergunta > span { flex: 1 1 100%; }
+
+.part-dia { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); }
+
+.part-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); max-height: 60dvh; overflow-y: auto; }
+.part-lista button {
+  display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 52px; padding: var(--sp-2) var(--sp-3);
+  border: 1px solid transparent; border-radius: var(--raio-controle); background: none; color: var(--tinta-1); font: inherit; text-align: left; cursor: pointer;
+}
+.part-lista button:hover { background: var(--rebaixo); }
+.part-lista button.is-active { background: var(--acao-suave); border-color: var(--acao); }
+.part-lista strong, .part-lista small { display: block; overflow-wrap: anywhere; }
+.part-lista strong { font-size: var(--fs-base); }
+.part-lista small { font-size: var(--fs-xs); color: var(--tinta-2); }
+.part-hora { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.part-vazio { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-sm); color: var(--tinta-2); }
+.part-vazio-grande { align-items: center; text-align: center; color: var(--tinta-2); padding: var(--sp-8) var(--sp-6); }
+.part-vazio-grande p { margin: 0; max-width: 44ch; }
+
+.part-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); align-items: start; }
+.part-textos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--sp-3); }
+.part-gerar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--sp-3); }
+.part-gerar .field { flex: 0 1 230px; }
+
+.part-bloco { display: grid; gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--linha); }
+.part-bloco h3 { margin: 0; font-size: var(--fs-base); font-weight: 800; }
+.part-alterar, .part-corrigir { display: grid; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--raio-controle); background: var(--rebaixo); }
+
+.part-dinheiro { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--linha-forte); border-radius: var(--raio-controle); }
+.part-dinheiro small, .part-dinheiro strong { display: block; }
+.part-dinheiro small { font-size: var(--fs-xs); color: var(--tinta-2); }
+.part-dinheiro strong { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+
+.part-nota { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--linha-forte); border-radius: var(--raio-controle); justify-items: stretch; }
+.part-nota > .badge { justify-self: start; }
+.part-nota p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.part-nota strong { font-size: var(--fs-sm); }
+.part-nota small { display: block; font-weight: 500; font-size: var(--fs-xs); color: var(--tinta-2); }
+
+.part-totais { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6); margin: 0; padding: var(--sp-4); border-radius: var(--raio-controle); background: var(--rebaixo); }
+.part-totais dt { font-size: var(--fs-xs); color: var(--tinta-2); }
+.part-totais dd { margin: 0; font-size: var(--fs-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
+.part-totais dd.is-aberto { color: var(--alerta); }
+.part-rolagem { overflow-x: auto; }
+.part-page .data-table .part-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.part-timbre { display: flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4); border: 1px solid var(--linha-forte); border-top: 3px solid var(--acao); border-radius: var(--raio-controle); }
+.part-timbre img { max-width: 120px; max-height: 56px; object-fit: contain; }
+.part-timbre div { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-sm); color: var(--tinta-2); overflow-wrap: anywhere; }
+.part-timbre strong { font-size: var(--fs-lg); color: var(--tinta-1); }
+
+.part-assinaturas { list-style: none; margin: 0; padding: 0; display: grid; }
+.part-assinaturas li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--linha); }
+.part-assinaturas li > .part-cresce { flex: 1 1 190px; }
+.part-assinaturas strong, .part-assinaturas small { display: block; }
+.part-assinaturas small { font-size: var(--fs-xs); color: var(--tinta-2); }
+/* A assinatura é tinta escura sobre papel: fundo branco também no tema escuro. */
+.part-assinaturas img { height: 40px; max-width: 130px; object-fit: contain; padding: 4px; border-radius: 6px; background: white; }
+.part-assinaturas label:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+.part-importar { border-color: var(--alerta-borda); }
+.part-escolha { display: grid; gap: var(--sp-2); margin: 0; padding: 0; border: 0; }
+.part-escolha legend { padding: 0; margin-bottom: var(--sp-2); font-weight: 700; font-size: var(--fs-sm); }
+.part-escolha label { display: flex; align-items: flex-start; gap: var(--sp-3); cursor: pointer; }
+.part-escolha input { margin-top: 4px; }
+.part-escolha small { display: block; font-size: var(--fs-xs); color: var(--tinta-2); }
+.part-avisos { margin: 0; padding-left: 1.2em; font-size: var(--fs-sm); color: var(--tinta-2); }
+
+@media (max-width: 900px) {
+  .part-duas, .part-duas.is-igual { grid-template-columns: minmax(0, 1fr); }
+  .part-lista { max-height: 40dvh; }
+  /* No celular a sessão aberta vem logo depois da lista; marcar outra fica por último. */
+  .part-agenda > .part-coluna { display: contents; }
+  .part-agenda form.panel { order: 1; }
+}

@@ -1,6 +1,6 @@
 /**
- * CBOs liberados no cadastro de profissional (por enquanto: médicos, dentistas
- * e fisioterapeutas). Códigos da tabela oficial usada pelo SIA/SUS (BDSIA,
+ * CBOs liberados no cadastro de profissional (médicos, dentistas, fisioterapeutas,
+ * psicólogos, fonoaudiólogos e terapeutas ocupacionais). Códigos da tabela oficial usada pelo SIA/SUS (BDSIA,
  * sus_cbos); nomes completos da CBO, porque a tabela do SUS corta em 40
  * letras e sem acento. Fica no código para o cadastro funcionar mesmo antes de
  * baixar a base SUS.
@@ -112,4 +112,28 @@ export const CBOS_LIBERADOS = [
   ["223650", "Fisioterapeuta acupunturista", "fisio"],
   ["223655", "Fisioterapeuta esportivo", "fisio"],
   ["223660", "Fisioterapeuta do trabalho", "fisio"],
+
+  // Psicólogos (família 2515): prontuário geral
+  ["251505", "Psicólogo educacional", "psicologo"],
+  ["251510", "Psicólogo clínico", "psicologo"],
+  ["251515", "Psicólogo do esporte", "psicologo"],
+  ["251520", "Psicólogo hospitalar", "psicologo"],
+  ["251525", "Psicólogo jurídico", "psicologo"],
+  ["251530", "Psicólogo social", "psicologo"],
+  ["251535", "Psicólogo do trânsito", "psicologo"],
+  ["251540", "Psicólogo do trabalho", "psicologo"],
+  ["251545", "Neuropsicólogo", "psicologo"],
+
+  // Fonoaudiólogos (família 2238): prontuário geral
+  ["223810", "Fonoaudiólogo geral", "fono"],
+  ["223815", "Fonoaudiólogo educacional", "fono"],
+  ["223820", "Fonoaudiólogo em audiologia", "fono"],
+  ["223825", "Fonoaudiólogo em disfagia", "fono"],
+  ["223830", "Fonoaudiólogo em linguagem", "fono"],
+  ["223835", "Fonoaudiólogo em motricidade orofacial", "fono"],
+  ["223840", "Fonoaudiólogo em saúde coletiva", "fono"],
+  ["223845", "Fonoaudiólogo em voz", "fono"],
+
+  // Terapeutas ocupacionais (família 2239): prontuário geral
+  ["223905", "Terapeuta ocupacional", "to"],
 ];

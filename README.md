@@ -95,6 +95,8 @@ Sistema de gestão para clínicas particulares e credenciadas ao SUS. Junta o si
 - **Especialidades:** cardiologia com coração 3D, odontologia com arcada 3D e odontograma, fisioterapia com mapa da dor, cada uma com a ficha do seu CBO.
 - **BPA e auditoria do SUS:** arquivo do BPA Magnético por prefeitura, gerado das evoluções, com a auditoria segurando o que seria glosado.
 - **Conversas no WhatsApp:** todas as conversas da clínica num lugar, setores, e uma IA que responde, triagem e passa para a equipe em assunto de saúde.
+- **Particulares:** sessões que se repetem toda semana (fono, psicologia, terapia ocupacional e outras), com anamnese, evolução, valor combinado, pagamento e extrato do mês. Usa os mesmos pacientes e a mesma agenda do resto do sistema. A recepção não vê anamnese nem evolução, e quem atende não vê valores.
+- **PDFs timbrados:** anamnese, evoluções, extrato, relatório do mês, lista de pacientes e a cópia dos dados do paciente (LGPD), com o cabeçalho da clínica e a assinatura de quem atende.
 - **CRM e recuperação:** funil Kanban, orçamentos parados, faltas e retornos vencidos com mensagem pronta.
 - **Financeiro:** quanto entrou, quanto sobrou, repasse por profissional, recibo A4 e cobrança Pix.
 - **Relatórios e contratos:** números do mês, pacotes com parcelas e sessões, convênios com teto.
@@ -243,12 +245,14 @@ No Docker: `docker exec -it pulso node scripts/usuario.mjs --email voce@clinica.
 | `npm run typecheck` | Verifica os tipos TypeScript sem emitir arquivos. |
 | `npm start` | Inicia o servidor Express e serve a aplicação. |
 | `npm test` | Roda a bateria de testes: Pix, agenda, fila, recepção e caixa, prontuário, SUS, IA e segurança. |
+| `npm run test:particulares` | Testa só a área de Particulares e o papel timbrado (poucos segundos). |
 
 ## Estrutura do projeto
 
 ```text
 server/                 API, SQLite, regras de negócio e integrações
 server/fila.mjs         Fila do dia, recepção, caixa, exames e tarefas
+server/particulares.mjs Sessões particulares, anamnese e papel timbrado
 server/pix.mjs          Pix EMVCo (payload, CRC16 e QR)
 server/datasus.mjs      Base DATASUS/SIGTAP e diferenças do mês
 server/whatsapp.mjs     WhatsApp e conversas

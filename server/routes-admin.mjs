@@ -193,7 +193,7 @@ function sanitizeBodyMarks(raw) {
     .slice(0, 30);
 }
 
-function isRestrictedToOwnProfessional(req) {
+export function isRestrictedToOwnProfessional(req) {
   if (req.clinic?.professional_scope !== "own") return false;
   if (!req.professionalId) return false;
   const a = req.clinicAccesses || new Set();
@@ -201,7 +201,7 @@ function isRestrictedToOwnProfessional(req) {
   return a.has("profissional");
 }
 
-function getActiveBreakGlass(db, clinicId, userId, patientId) {
+export function getActiveBreakGlass(db, clinicId, userId, patientId) {
   if (!userId || !patientId) return null;
   return db
     .prepare(`
@@ -212,7 +212,7 @@ function getActiveBreakGlass(db, clinicId, userId, patientId) {
     .get(clinicId, userId, patientId, new Date().toISOString()) || null;
 }
 
-function professionalCanAccessPatient(db, clinicId, professionalId, patientId) {
+export function professionalCanAccessPatient(db, clinicId, professionalId, patientId) {
   if (!professionalId || !patientId) return false;
   const hasAppt = db
     .prepare("SELECT 1 FROM appointments WHERE clinic_id = ? AND professional_id = ? AND patient_id = ? LIMIT 1")
@@ -626,7 +626,7 @@ function appendStageHistory(currentJson, { from, stage, note = "", by = "admin" 
   return JSON.stringify(list.slice(-50));
 }
 
-function promotePatientStage(db, patientId, targetStage, note, by = "sistema") {
+export function promotePatientStage(db, patientId, targetStage, note, by = "sistema") {
   if (!patientId || !STAGE_KEYS.has(targetStage)) return;
   const row = db
     .prepare("SELECT id, stage, stage_history_json FROM patients WHERE id = ? LIMIT 1")
@@ -648,7 +648,7 @@ function promotePatientStage(db, patientId, targetStage, note, by = "sistema") {
   ).run(targetStage, nextHistory, nowIso, patientId);
 }
 
-function findAppointmentConflict(
+export function findAppointmentConflict(
   db,
   clinicId,
   professionalId,
@@ -3190,6 +3190,8 @@ export function createAdminRouter(db) {
         conta("SELECT COUNT(*) AS n FROM exames WHERE patient_id = ?") +
         conta("SELECT COUNT(*) AS n FROM anexos WHERE patient_id = ?") +
         conta("SELECT COUNT(*) AS n FROM patient_problems WHERE patient_id = ?") +
+        // Anamnese de atendimento particular também é prontuário.
+        conta("SELECT COUNT(*) AS n FROM particular_fichas WHERE patient_id = ? AND EXISTS (SELECT 1 FROM json_each(anamnese_json) WHERE value != '')") +
         conta("SELECT COUNT(*) AS n FROM appointments WHERE patient_id = ? AND (status IN ('completed', 'in_progress', 'waiting') OR checked_in_at IS NOT NULL)") >
       0;
     const now = new Date().toISOString();
@@ -3596,6 +3598,7 @@ export function createAdminRouter(db) {
       consentimentos: todos("SELECT * FROM patient_consents WHERE patient_id = ? AND clinic_id = ? ORDER BY recorded_at DESC", patient.id, clinic.id),
       propostas: todos("SELECT * FROM proposals WHERE patient_id = ?", patient.id),
       pagamentos: todos("SELECT * FROM transactions WHERE patient_id = ? AND clinic_id = ?", patient.id, clinic.id),
+      ficha_particular: todos("SELECT * FROM particular_fichas WHERE patient_id = ? AND clinic_id = ?", patient.id, clinic.id),
       whatsapp: contatos.map((c) => ({
         contato: c,
         mensagens: todos("SELECT direction, author, body, created_at FROM wa_messages WHERE contact_id = ? AND clinic_id = ? ORDER BY created_at", c.id, clinic.id),

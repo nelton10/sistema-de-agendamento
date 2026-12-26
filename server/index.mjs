@@ -1,6 +1,7 @@
 import { completarServicosSus } from "./datasus.mjs";
 import { createMidiaRouter, createMidiaStatic, ensureMidiaSchema } from "./midia.mjs";
 import { createGestaoRouter } from "./routes-gestao.mjs";
+import { createParticularesRouter } from "./particulares.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -119,6 +120,7 @@ export function createApp({
   app.use("/api/admin", createAdminRouter(db));
   app.use("/api/admin", createGrowthAdminRouter(db));
   app.use("/api/admin", createGestaoRouter(db));
+  app.use("/api/admin", createParticularesRouter(db));
   app.use("/api/admin/midia", createMidiaRouter(db, { midiaDir }));
   app.use("/api/admin/sus", createSusAdminRouter(db, { susDbPath, packagesDir: datasusDir }));
   // Base SUS indexada antes de serviço/classificação: completa uma vez, sem travar a subida.

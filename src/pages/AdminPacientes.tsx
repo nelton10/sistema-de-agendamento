@@ -11,7 +11,10 @@ import {
 } from "../lib/api";
 import { navigate } from "../lib/router";
 import { ClinicStat, type ClinicTone } from "../components/ClinicStat";
-import { exportHtmlAsPdf } from "../lib/pdfExport";
+import { baixarPlanilha } from "../lib/baixar";
+import { hojeBr } from "../lib/datas";
+import { pdfPacientes, telefoneBr } from "../lib/documentos-pdf";
+import { baixarPdf } from "../lib/pdfTimbrado";
 import type { ClinicIconName } from "../lib/clinic-icons";
 import { PatientDrawer360 } from "../components/PatientDrawer360";
 import { formatPhoneBr } from "./AdminConversas";
@@ -63,13 +66,6 @@ function relative(iso: string | null): string {
   return `há ${Math.round(d / 365)} ano(s)`;
 }
 
-function csvCell(v: unknown): string {
-  let s = String(v ?? "");
-  // Evita formula injection quando abrir no Excel/Sheets.
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
 const SEGMENTS: { id: Segment; label: string; hint: string; icon: ClinicIconName; tone: ClinicTone }[] = [
   { id: "todos", label: "Todos", hint: "Base completa", icon: "usersThree", tone: "azul" },
   { id: "leads", label: "Leads", hint: "Ainda sem consulta", icon: "userPlus", tone: "lilas" },
@@ -93,6 +89,7 @@ export const AdminPacientes: React.FC<{ context: AdminContextResponse; onRefresh
   const [sort, setSort] = useState<SortKey>("recentes");
   const [openId, setOpenId] = useState<string | null>(initialOpenId);
   const [startingId, setStartingId] = useState<string | null>(null);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
   // Atendente nao abre a ficha clinica (o servidor tambem barra).
 
   const load = useCallback(async () => {
@@ -164,37 +161,42 @@ export const AdminPacientes: React.FC<{ context: AdminContextResponse; onRefresh
   }, [withSegments, segment, source, search, sort]);
   const pag = usePaginacao(visible, `${segment}|${source}|${search}|${sort}`);
 
-  function exportPdf() {
-    const rowsHtml = visible
-      .map(
-        (p) => `
-          <tr style="border-bottom:1px solid #e2e8f0;">
-            <td style="padding:6px;">${p.name}</td>
-            <td style="padding:6px;">${p.phone || "—"}</td>
-            <td style="padding:6px;">${stageLabels[p.stage] || p.stage}</td>
-            <td style="padding:6px;">${p.appointmentsCount}</td>
-            <td style="padding:6px;text-align:right;">R$ ${(p.totalPaidCents / 100).toFixed(2).replace(".", ",")}</td>
-          </tr>`
-      )
-      .join("");
-    exportHtmlAsPdf(
-      `pacientes-${new Date().toISOString().slice(0, 10)}.pdf`,
-      `
-        <h2 style="color:#1f56ff;font-size:15px;">LISTAGEM DE PACIENTES (${visible.length})</h2>
-        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:10px;">
-          <thead>
-            <tr style="background:#032952;color:#fff;">
-              <th style="padding:6px;text-align:left;">Nome</th>
-              <th style="padding:6px;text-align:left;">Telefone</th>
-              <th style="padding:6px;text-align:left;">Estágio</th>
-              <th style="padding:6px;text-align:left;">Consultas</th>
-              <th style="padding:6px;text-align:right;">Total Pago</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-      `
-    );
+  function exportarPlanilha() {
+    baixarPlanilha(`pacientes-${hojeBr()}.csv`, [
+      ["Nome", "Telefone", "E-mail", "Estágio", "Origem", "Consultas", "Última visita", "Próxima consulta", "Total pago (R$)", "Tags"],
+      ...visible.map((p) => [
+        p.name,
+        p.phone,
+        p.email,
+        stageLabels[p.stage] || p.stage,
+        sourceLabel(p.source),
+        p.appointmentsCount,
+        p.lastVisitAt ? formatDateBr(p.lastVisitAt) : "",
+        p.nextAppointmentAt ? formatDateBr(p.nextAppointmentAt) : "",
+        (p.totalPaidCents / 100).toFixed(2).replace(".", ","),
+        (p.tags || []).join(", "),
+      ]),
+    ]);
+  }
+
+  async function exportarPdf() {
+    setGerandoPdf(true);
+    try {
+      const linhas = visible.map((p) => [
+        p.name,
+        telefoneBr(p.phone),
+        stageLabels[p.stage] || p.stage,
+        p.lastVisitAt ? formatDateBr(p.lastVisitAt) : "",
+        String(p.appointmentsCount),
+        formatCurrency(p.totalPaidCents),
+      ]);
+      const filtro = segment === "todos" ? "" : SEGMENTS.find((s) => s.id === segment)?.label || "";
+      await baixarPdf(`pacientes-${hojeBr()}`, pdfPacientes(linhas, filtro));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível gerar o PDF.");
+    } finally {
+      setGerandoPdf(false);
+    }
   }
 
   async function conversar(p: PatientListItem) {
@@ -226,8 +228,11 @@ export const AdminPacientes: React.FC<{ context: AdminContextResponse; onRefresh
           <p className="page-sub">Toda a base da clínica: quem é lead, quem volta, quem sumiu e quem já está no WhatsApp.</p>
         </div>
         <div className="page-actions">
-          <button type="button" className="btn btn-secondary" onClick={exportPdf} disabled={!visible.length}>
-            <Download size={16} /> Exportar PDF
+          <button type="button" className="btn btn-secondary" onClick={exportarPlanilha} disabled={!visible.length}>
+            <Download size={16} /> Planilha
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => void exportarPdf()} disabled={!visible.length || gerandoPdf}>
+            <Download size={16} /> PDF
           </button>
         </div>
       </div>

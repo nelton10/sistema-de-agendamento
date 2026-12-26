@@ -1906,6 +1906,33 @@ export const api = {
     icsUrl: (token: string) => `/api/public/appointment/${encodeURIComponent(token)}/ics`,
   },
 
+  /* ---------- PARTICULARES (FICHA, SESSÕES E PAPEL TIMBRADO) ---------- */
+  particulares: {
+    pacientes: () => request<{ patients: FichaParticular[] }>("/api/admin/particulares/pacientes"),
+    criar: (body: FichaParticularInput & { patientId?: string; samePhoneOk?: boolean }) =>
+      request<{ patient: FichaParticular }>("/api/admin/particulares/pacientes", { method: "POST", body }),
+    salvar: (id: string, body: FichaParticularInput) =>
+      request<{ patient: FichaParticular }>(`/api/admin/particulares/pacientes/${encodeURIComponent(id)}`, { method: "PUT", body }),
+    tirar: (id: string) => request<{ ok: boolean }>(`/api/admin/particulares/pacientes/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    sessoes: (query: { from: string; to?: string; patientId?: string }) =>
+      request<{ sessions: SessaoParticular[] }>("/api/admin/particulares/sessoes", { query }),
+    marcar: (body: { patientId: string; professionalId?: string; date: string; time: string }) =>
+      request<{ session: SessaoParticular }>("/api/admin/particulares/sessoes", { method: "POST", body }),
+    gerarMes: (patientId: string, month: string) =>
+      request<{ created: string[]; skipped: { date: string; reason: string }[] }>("/api/admin/particulares/sessoes/gerar", { method: "POST", body: { patientId, month } }),
+    mudar: (
+      id: string,
+      body: { status?: SessaoParticular["status"]; date?: string; time?: string; professionalId?: string; materials?: string; priceCents?: number },
+    ) => request<{ session: SessaoParticular }>(`/api/admin/particulares/sessoes/${encodeURIComponent(id)}`, { method: "PATCH", body }),
+    importar: (body: { patients: unknown[]; appointments: unknown[] }) =>
+      request<{ patients: { oldId: string; patientId: string }[]; sessions: number; warnings: string[] }>("/api/admin/particulares/importar", { method: "POST", body }),
+    timbrado: () => request<Timbrado>("/api/admin/timbrado"),
+    enviarAssinatura: (professionalId: string, dataBase64: string) =>
+      request<{ ok: boolean }>(`/api/admin/timbrado/assinatura/${encodeURIComponent(professionalId)}`, { method: "PUT", body: { dataBase64 } }),
+    apagarAssinatura: (professionalId: string) =>
+      request<{ ok: boolean }>(`/api/admin/timbrado/assinatura/${encodeURIComponent(professionalId)}`, { method: "DELETE" }),
+  },
+
   /* ---------- ADMIN CORE (CONTEXTO, RAIO-X, AGENDA, CRM, PRONTUARIO) ---------- */
   fila: {
     list: (query?: { date?: string; mine?: "1" }) => request<FilaResponse>("/api/admin/fila", { query }),
@@ -2727,8 +2754,90 @@ export const api = {
   },
 };
 
+export interface AnamneseParticular {
+  queixa: string;
+  historico: string;
+  medicacoes: string;
+  observacoes: string;
+}
+
+export interface FichaParticularInput {
+  name?: string;
+  phone?: string;
+  cpf?: string;
+  birthDate?: string;
+  email?: string;
+  responsible?: { name: string; relationship: string; phone: string };
+  professionalId?: string;
+  durationMin?: number;
+  /** 0 = domingo ... 6 = sábado. */
+  weeklyDays?: number[];
+  defaultTime?: string;
+  sessionPriceCents?: number;
+  materialsPlan?: string;
+  anamnese?: AnamneseParticular;
+}
+
+export interface FichaParticular {
+  id: string;
+  name: string;
+  phone: string;
+  cpf: string;
+  birthDate: string;
+  email: string;
+  responsible: { name: string; relationship: string; phone: string };
+  professionalId: string;
+  professionalName: string;
+  durationMin: number;
+  weeklyDays: number[];
+  defaultTime: string;
+  /** null para quem não cuida do dinheiro. */
+  sessionPriceCents: number | null;
+  active: boolean;
+  /** Só chegam para a equipe clínica. */
+  materialsPlan?: string;
+  anamnese?: AnamneseParticular;
+}
+
+export interface EvolucaoParticular {
+  id: string;
+  draft: boolean;
+  mine: boolean;
+  amendment: boolean;
+  reason: string;
+  text: string;
+  author: string;
+  registry: string;
+}
+
+export interface SessaoParticular {
+  id: string;
+  patientId: string;
+  patientName: string;
+  patientPhone: string;
+  professionalId: string;
+  professionalName: string;
+  date: string;
+  time: string;
+  endTime: string;
+  durationMin: number;
+  status: "scheduled" | "confirmed" | "waiting" | "called" | "in_progress" | "completed" | "no_show" | "cancelled";
+  priceCents: number | null;
+  paidCents: number | null;
+  /** Só chegam para a equipe clínica. */
+  materials?: string;
+  evolucoes?: EvolucaoParticular[];
+}
+
+/** Dados do cadastro da clínica e da equipe usados no papel timbrado dos PDFs. */
+export interface Timbrado {
+  me: { name: string; professionalId: string };
+  clinic: { name: string; phone: string; email: string; address: string; cnpj: string; logoUrl: string };
+  professionals: { id: string; name: string; role: string; registry: string; canSign: boolean; signature: string }[];
+}
+
 export interface CboGrupo {
-  id: "medico" | "dentista" | "fisio";
+  id: "medico" | "dentista" | "fisio" | "psicologo" | "fono" | "to";
   label: string;
   conselho: string;
   prontuario: string;

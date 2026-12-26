@@ -2265,11 +2265,11 @@ try {
     assert.equal(rec.status, 201);
     assert.equal(rec.json.professionalId, null);
 
-    // Cadastro profissional: só CBO da lista liberada (médicos, dentistas, fisioterapeutas) + CPF/CNS/conselho/INE.
+    // Cadastro profissional: só CBO da lista liberada (ver CBO_GRUPOS) + CPF/CNS/conselho/INE.
     const cbos = await httpJson("/api/admin/cbos", { headers: H });
     assert.equal(cbos.status, 200);
-    assert.deepEqual(cbos.json.grupos.map((g) => g.id), ["medico", "dentista", "fisio"]);
-    assert.equal(cbos.json.grupos.reduce((n, g) => n + g.cbos.length, 0), 98);
+    assert.deepEqual(cbos.json.grupos.map((g) => g.id), ["medico", "dentista", "fisio", "psicologo", "fono", "to"]);
+    assert.equal(cbos.json.grupos.reduce((n, g) => n + g.cbos.length, 0), 116);
     assert.ok(cbos.json.grupos[1].cbos.some((c) => c.codigo === "2232B1"), "CBO do SUS com letra");
     const novoProf = (extra) => httpJson("/api/admin/acessos", {
       method: "POST",

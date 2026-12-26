@@ -3,7 +3,16 @@ import { FileText, Loader2, Paperclip, Trash2, Upload } from "lucide-react";
 import { api, ApiError, type Anexo } from "../lib/api";
 import { fileToBase64 } from "./ExamesPanel";
 
-const ACEITA = ["application/pdf", "image/jpeg", "image/png"];
+const TIPOS: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+/** Pela extensão: no computador sem o Word instalado, o navegador não informa o tipo do .doc/.docx. */
+const tipoDe = (f: File) => TIPOS[f.name.split(".").pop()?.toLowerCase() || ""] || "";
 const MAX = 8 * 1024 * 1024;
 
 function tamanho(bytes: number) {
@@ -51,10 +60,11 @@ export const AnexosPanel: React.FC<{
     setBusy(true);
     try {
       for (const f of list) {
-        if (!ACEITA.includes(f.type)) throw new Error(`${f.name}: envie PDF, JPG ou PNG.`);
+        const mime = tipoDe(f);
+        if (!mime) throw new Error(`${f.name}: envie PDF, Word, JPG ou PNG.`);
         if (f.size > MAX) throw new Error(`${f.name}: maior que 8 MB.`);
         const dataBase64 = await fileToBase64(f);
-        await api.fila.anexar({ patientId, appointmentId, file: { name: f.name, mime: f.type, dataBase64 } });
+        await api.fila.anexar({ patientId, appointmentId, file: { name: f.name, mime, dataBase64 } });
       }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Não deu para anexar.");
@@ -82,7 +92,7 @@ export const AnexosPanel: React.FC<{
       <input
         ref={fileRef}
         type="file"
-        accept={ACEITA.join(",")}
+        accept={Object.keys(TIPOS).map((t) => `.${t}`).join(",")}
         multiple
         hidden
         onChange={(e) => {
@@ -110,7 +120,7 @@ export const AnexosPanel: React.FC<{
         {busy ? <Loader2 size={18} className="wa-spin" /> : <Upload size={18} />}
         <span>
           <strong>{busy ? "Enviando…" : "Anexar arquivo"}</strong>
-          <span>Foto, laudo ou documento. PDF, JPG ou PNG até 8 MB. Pode arrastar para cá.</span>
+          <span>Foto, laudo ou documento. PDF, Word, JPG ou PNG até 8 MB. Pode arrastar para cá.</span>
         </span>
       </button>
 

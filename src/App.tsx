@@ -552,7 +552,7 @@ export const App: React.FC = () => {
           {route.section === "pacientes" && (
             <AdminPacientes key={route.id || "lista"} context={adminCtx} onRefreshContext={refreshActive} initialOpenId={route.id || null} />
           )}
-          {route.section === "particulares" && <AdminParticulares />}
+          {route.section === "particulares" && <AdminParticulares context={adminCtx} accesses={accesses} />}
           {route.section === "consulta" && <ConsultaSus code={route.id} />}
           {route.section === "perfil" && <MeuPerfil theme={theme} onToggleTheme={toggleTheme} onSaved={refreshActive} />}
           {route.section === "conversas" && <AdminConversas context={adminCtx} />}

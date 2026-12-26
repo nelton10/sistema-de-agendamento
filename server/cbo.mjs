@@ -9,6 +9,9 @@ export const CBO_GRUPOS = [
   { id: "medico", label: "Médicos", conselho: "CRM", prontuario: "Prontuário médico (SOAP, corpo 3D, CID-10)" },
   { id: "dentista", label: "Dentistas", conselho: "CRO", prontuario: "Odontograma (arcada 3D, faces e plano por dente)" },
   { id: "fisio", label: "Fisioterapeutas", conselho: "CREFITO", prontuario: "Fisioterapia (EVA, goniometria, força e sessões)" },
+  { id: "psicologo", label: "Psicólogos", conselho: "CRP", prontuario: "Prontuário geral (evolução por sessão e anamnese em Particulares)" },
+  { id: "fono", label: "Fonoaudiólogos", conselho: "CRFA", prontuario: "Prontuário geral (evolução por sessão e anamnese em Particulares)" },
+  { id: "to", label: "Terapeutas ocupacionais", conselho: "CREFITO", prontuario: "Prontuário geral (evolução por sessão e anamnese em Particulares)" },
 ];
 
 const LIBERADOS = new Map(CBOS_LIBERADOS.map(([codigo, descricao, grupo]) => [codigo, { codigo, descricao, grupo }]));
@@ -30,7 +33,7 @@ export function isOfficialCbo(value) {
   }
 }
 
-/** Só os CBOs liberados no cadastro (médicos, dentistas e fisioterapeutas). */
+/** Só os CBOs liberados no cadastro (ver CBO_GRUPOS). */
 export function isAllowedCbo(value) {
   return LIBERADOS.has(normalizeCbo(value));
 }
@@ -62,7 +65,7 @@ export function listarCbosLiberados() {
 }
 
 export const CBO_FORA_DA_LISTA =
-  "Por enquanto o Pulso cadastra médicos, dentistas e fisioterapeutas. Escolha o CBO na lista.";
+  "Por enquanto o sistema cadastra médicos, dentistas, fisioterapeutas, psicólogos, fonoaudiólogos e terapeutas ocupacionais. Escolha o CBO na lista.";
 
 export function formatCbo(value) {
   const code = normalizeCbo(value);

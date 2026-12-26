@@ -1500,6 +1500,10 @@
 
 /* ---------------- Pacientes ---------------- */
 
+/* A tabela rola dentro dela: não empurra os botões do topo para fora da tela. */
+.pc-page { grid-template-columns: minmax(0, 1fr); }
+.pc-page .data-table-wrap { overflow-x: auto; }
+
 .pc-segments {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

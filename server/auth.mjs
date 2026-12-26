@@ -349,6 +349,11 @@ export function isAllowedByAccess(req) {
   if (path === "/tv/chave") return m === "GET";
   // Preço dos serviços para montar o pacote do contrato (só leitura).
   if (path === "/studio/services") return R && m === "GET";
+  // Particulares: o roteador separa o que é clínico (anamnese, evolução) do que é dinheiro.
+  if (/^\/particulares(\/|$)/.test(path)) return R || a.has("profissional");
+  // Papel timbrado dos PDFs: todos leem os dados da clínica; quem atende cuida da própria assinatura.
+  if (path === "/timbrado") return m === "GET";
+  if (/^\/timbrado\/assinatura\/[^/]+$/.test(path)) return a.has("profissional") && (m === "PUT" || m === "DELETE");
   // Agenda: lista de convênios ativos para escolher quem paga o atendimento.
   if (path === "/contracts/payers") return m === "GET" && (R || clinical);
   return false;
