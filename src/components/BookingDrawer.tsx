@@ -263,7 +263,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     } else {
       setStep(1);
     }
-  }, [open, initialServiceId, initialProfessionalId, services, professionals]);
+    // Só ao abrir: depois da reserva a página recarrega os serviços, e recomeçar aqui escondia o Pix do paciente.
+  }, [open, initialServiceId, initialProfessionalId]);
 
   // Travamento de scroll no body + tecla Escape
   useEffect(() => {
